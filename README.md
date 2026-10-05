@@ -14,18 +14,20 @@ facturación, pagos externos, interrupciones, concurrencia, actualización y ben
 
 **[Atajos de los 13 listados](products/xgestion/docs/atajos-listados.md)**:
 KEY-001..013 documentan búsqueda, foco, navegación circular, identidad,
-restricciones y ocho modales de filtros. **Automatización y ejecución JAB
-pendientes**: todavía faltan VM y paquete. El FAT JAR exacto de `3f8648035`
-ya está construido; [ruta, SHA-256 y estado por pantalla](products/xgestion/docs/evidencia-atajos-3f8648035.md).
+restricciones y ocho modales de filtros. **Los 13 casos tienen suite Robot;
+ninguno tiene una ejecución JAB aprobada.** La
+[guía de automatización](products/xgestion/docs/atajos-automatizacion.md) explica
+los datos y controles que debe preparar el paquete privado. El FAT JAR de
+`6085b7f3d` está construido; [ruta, SHA-256 y estado por pantalla](products/xgestion/docs/evidencia-atajos-6085b7f3d.md).
 Consultar `qa.cmd list --product xgestion --group atajos-listados`;
-`filtros-listados` muestra las ocho pantallas con modal. Los grupos pendientes
-no se ejecutan ni figuran aprobados.
+`filtros-listados` muestra las ocho pantallas con modal. Que un caso figure
+como implementado no acredita que haya pasado en el ERP.
 
 **Nuevo:** [circuitos completos de stock y dinero](products/xgestion/docs/circuitos-completos.md):
 venta USD, remito con actualización de costos/precios y cierre de caja automatizados.
-Cuenta corriente sigue pendiente de validar el nuevo Enter en el JAR
-(ACC-010 / KEY-001; doble clic no autorizado).
-Para preparar tu PC sin VM ni paquete todavía, seguí la
+Cuenta corriente tiene automatización para el nuevo Enter, pero sigue pendiente
+de validación real en el JAR (ACC-010 / KEY-001; doble clic no autorizado).
+Para preparar los circuitos completos, seguí la
 [guía de primera ejecución desde cero](docs/primera-ejecucion-circuitos.md).
 
 | Circuito | Qué contempla | Estado |
@@ -58,30 +60,54 @@ Los datos nuevos y su calibración se prepararán al automatizar cada hito. Los 
 
 ## Empezar por primera vez
 
-1. Usá una **PC Windows exclusiva de QA o una VM Windows**, con escritorio visible y desbloqueado. En una VM, trabajá desde la consola del hipervisor; no por RDP. No uses tu instalación habitual de XGestion.
-2. Pedile al responsable de QA el **paquete privado** para tu entorno, por ejemplo `C:\QA\paquete.zip`. Incluye la aplicación, licencia de QA vigente, base saneada, datos del escenario y credenciales. No se descarga de este repositorio. [Cómo preparar el paquete](docs/paquete-privado.md).
-3. Para la instalación inicial necesitás Internet y `winget` —incluido con App Installer de Windows—. Podés descargar **Code → Download ZIP** en GitHub y extraerlo, o usar Git si ya está instalado. Abrí PowerShell dentro de la carpeta extraída, o cloná así:
+Los QA **ya tienen este repositorio**, con el runner y los escenarios, pero
+**no tienen el paquete privado**. El repositorio por sí solo no contiene el JAR,
+MySQL portable, una base QA completa, licencia, configuración, selectores
+calibrados ni credenciales. El `setup` implementado hoy exige un ZIP privado
+con esos insumos; [esta guía](docs/paquete-privado.md) describe su preparación.
+Mientras no se provea ese paquete o se implemente otro mecanismo de
+aprovisionamiento, **no se pueden ejecutar E2E reales desde el repositorio**.
+Quien ejecuta las pruebas no debe crear usuarios en la base ni copiar
+contraseñas a `.env` o `.env.example`. Con el flujo vigente, `setup` importa
+las credenciales del paquete a `.env.local`, fuera de Git.
+
+**El procedimiento siguiente sólo se puede completar cuando estén disponibles
+el entorno QA y sus insumos privados.** El mensaje `BLOQUEADO: Falta el paquete
+QA privado` no se resuelve con el usuario `soporte`, un dump de trabajo o una
+contraseña escrita a mano. Para los 13 casos de atajos también hace falta un
+usuario restringido preparado en la base QA. Mientras tanto, consultá el
+[mapa Excel](docs/coverage/xgestion-cobertura.xlsx) y las fichas; un dry-run
+sólo valida la estructura de las pruebas.
+
+### Cuando el entorno QA y el paquete estén disponibles
+
+1. Usá una **PC Windows exclusiva de QA o una VM Windows**, con escritorio visible y desbloqueado. En una VM, trabajá desde la consola del hipervisor; no por RDP. No uses tu instalación habitual de XGestion ni su MySQL.
+2. Recibí el ZIP privado preparado para ese JAR y guardalo, por ejemplo, en `C:\QA\paquete.zip`. La ruta del ejemplo debe reemplazarse por la ubicación real. Si falta el paquete, detenete aquí y pedilo al responsable técnico.
+3. Con Internet disponible sólo para instalar requisitos, comprobá que Windows tenga `winget` (App Installer). Abrí PowerShell en la carpeta del repositorio que ya tenés y ejecutá:
 
    ```powershell
-   git clone https://github.com/darioravello89/xsoft-qa-e2e.git
-   cd xsoft-qa-e2e
    .\qa.cmd setup --product xgestion --bundle C:\QA\paquete.zip
    ```
 
-   El instalador prepara Python 3.12, Java 17 y las dependencias cuando faltan. El instalador de Java puede mostrar un permiso de Windows. Si repetís el comando conserva una instalación compatible; no borres carpetas para resolver un error.
+   El instalador prepara Python 3.12, Java 17 y las dependencias cuando faltan, e importa el perfil privado. Puede pedir permiso de Windows para instalar Java. Si falla, conservá el mensaje y consultá [solución de problemas](docs/solucion-de-problemas.md); no borres carpetas ni reemplaces archivos privados manualmente.
 4. Cuando termine la instalación, **desconectá la red del Windows que ejecuta XGestion**. Si usás VM, desconectá su adaptador desde el hipervisor; el host puede seguir conectado para usar la IA. **Creá un snapshot limpio después de setup y antes del primer `inspect` o `run`**; en PC física, prepará una imagen recuperable equivalente. Conservá el Windows QA offline después de probar: el JAR puede instalar un agente con tareas persistentes. Para volver a conectarlo, restaurá previamente ese snapshot o imagen, conservando los informes por un canal local privado. Cerrar solamente XGestion no detiene necesariamente ese agente.
-5. Comprobá la preparación y abrí el menú:
+5. Comprobá la preparación. Si `doctor` informa un bloqueo, seguí [solución de problemas](docs/solucion-de-problemas.md) y no ejecutes casos todavía. Si sólo falta calibración, el responsable técnico usa `inspect` según la [guía de calibración del JAR](docs/calibracion.md); no se marca un selector como verificado sin comprobarlo.
 
    ```powershell
    .\qa.cmd doctor --product xgestion
-   .\qa.cmd
    ```
 
-   Si `doctor` informa un bloqueo, seguí [solución de problemas](docs/solucion-de-problemas.md). No saltees el control. Si el único pendiente es la calibración inicial, una persona responsable usa `inspect` según la [guía de calibración del JAR](docs/calibracion.md); ese comando conserva los demás controles del entorno.
-6. Elegí **Ver grupos** para conocer nombres, descripciones y cantidades. En **Ejecutar grupo**, seleccioná el número del grupo disponible y después el detalle de salida: Resumen (INFO), Paso a paso (DEBUG) o Diagnóstico (TRACE). Empezá por **smoke**, después **ventas** y, con los perfiles de [promociones](products/xgestion/docs/promociones.md) y [canastas de ofertas](products/xgestion/docs/canastas-ofertas.md) calibrados, **promociones**. El runner anuncia y prepara automáticamente el catálogo comercial que necesitan las promociones; esto también ocurre al elegir la regresión completa. Los grupos pendientes se muestran sin opción de ejecución. No toques mouse ni teclado durante la prueba y dejá el escritorio desbloqueado.
-7. Abrí el resultado con `.\qa.cmd report --latest`. Revisá cada caso: **PASS** significa que sus comprobaciones terminaron bien; **FAIL** requiere revisar el detalle. Un requisito faltante bloquea la ejecución y no acredita un caso aprobado.
+6. Ejecutá primero el grupo básico y abrí su informe:
 
-Las credenciales quedan en `.env.local` y el entorno de XGestion en `.local/xgestion/`, ambos fuera de Git. La instancia MySQL es propia del runner, en `127.0.0.1:13317`, con base `xsoft_qa`. Las pruebas usan datos descartables de QA; no apuntan a una base compartida de la empresa.
+   ```powershell
+   .\qa.cmd run --product xgestion --group smoke --log-level INFO
+   .\qa.cmd report --latest
+   ```
+
+   Dejá el escritorio desbloqueado y no uses mouse ni teclado mientras corre la prueba. Si `smoke` falla o se bloquea, revisá el informe antes de continuar.
+7. Para elegir otros recorridos, abrí el menú con `.\qa.cmd`: **Ver grupos** muestra nombres, descripciones y cantidades; **Ejecutar grupo** permite elegir Resumen (INFO), Paso a paso (DEBUG) o Diagnóstico (TRACE). Seguí con **ventas** y, cuando estén calibrados los perfiles de [promociones](products/xgestion/docs/promociones.md) y [canastas de ofertas](products/xgestion/docs/canastas-ofertas.md), con **promociones**. El runner prepara el catálogo comercial cuando esos casos lo requieren. Un caso implementado que todavía no se ejecutó no figura como aprobado; uno pendiente no se ofrece para ejecutar.
+
+Las credenciales importadas quedan en `.env.local` y el entorno de XGestion en `.local/xgestion/`, ambos fuera de Git. La instancia MySQL es propia del runner, en `127.0.0.1:13317`, con base `xsoft_qa`. Las pruebas usan datos descartables de QA; no apuntan a una base compartida de la empresa. En el informe, **PASS** indica que terminaron las comprobaciones del caso; **BLOQUEADO** no acredita comportamiento del producto.
 
 ## Comandos para copiar y pegar
 
