@@ -121,9 +121,18 @@ def validate_catalog(root: Path) -> list[dict]:
     return cases
 
 
-def select_cases(cases: list[dict], product: str, group: str | None, scenario: str | None) -> list[dict]:
+def select_cases(cases: list[dict], product: str, group: str | None, scenario: str | None,
+                 scenario_ids: list[str] | None = None) -> list[dict]:
     if PRODUCTS.get(product) != "implemented":
         raise QAError(f"El producto {product} está pendiente de implementación; no se ejecutaron pruebas.")
+    if scenario_ids is not None:
+        if group or scenario or not scenario_ids:
+            raise QAError("La selección por IDs debe ser explícita y no combinarse con otro filtro.")
+        wanted = set(scenario_ids)
+        executable = {case["id"] for case in cases if case["product"] == product and case["status"] == "implemented"}
+        if not wanted <= executable:
+            raise QAError("La selección contiene IDs desconocidos o sin automatización implementada.")
+        return [case for case in cases if case["id"] in wanted]
     selected = [c for c in cases if c["product"] == product and c["status"] == "implemented"
                 and (not group or group in c["tags"]) and (not scenario or c["id"] == scenario)]
     if not selected:

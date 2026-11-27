@@ -190,3 +190,12 @@ Al cambiar catálogo, grupos, roadmap o ejemplos seed, regenerar con `.\qa.cmd c
 ## Ofertas USD: control crítico P0
 
 [Cinco casos y trece variantes](products/xgestion/docs/ofertas-usd.md): XG-PRM-080..084, por producto, familia, subfamilia, marca y sector. USD 100 con precio final USD 50 debe cobrar ARS 75.000 a cotización 1.500. Ejecutar `.\qa.cmd run --product xgestion --group ofertas-usd --seed catalogo-comercial-v1 --log-level INFO`. Requiere calibración `ofertas-usd-v1`; en el Excel filtrar **Ofertas en USD — P0**. Automatización implementada; ejecución real pendiente. Un fallo o bloqueo impide acreditar aceptación de ofertas.
+
+## Unión de escenarios por impacto
+
+Para ejecutar varios IDs implementados en una sola sesión, conservando aislamiento,
+preflight, restauración y evidencia: `.\qa.cmd run --product xgestion --scenarios XG-VEN-001 XG-VEN-002`.
+Los IDs repetidos se ejecutan una sola vez. Una ficha planned o un ID desconocido
+se rechaza; no se combinan `--scenarios`, `--scenario` y `--group`.
+Agregar `--dry-run` valida la selección sin abrir XGestion. Ese resultado no
+acredita E2E real ni permite eliminar recorridos manuales pendientes.

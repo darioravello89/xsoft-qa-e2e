@@ -32,6 +32,7 @@ def parser() -> argparse.ArgumentParser:
             selection = command.add_mutually_exclusive_group()
             selection.add_argument("--group", help="Etiqueta, por ejemplo smoke, regression o ventas")
             selection.add_argument("--scenario", help="Identificador exacto, por ejemplo XG-VEN-001")
+            selection.add_argument("--scenarios", nargs="+", help="Unión de IDs exactos seleccionados por impacto, sin duplicados")
             command.add_argument("--dry-run", action="store_true", help="Validar sintaxis sin abrir el producto")
             command.add_argument("--log-level", type=str.upper, choices=("INFO", "DEBUG", "TRACE"), default="INFO",
                                  help="INFO: resumen; DEBUG: paso a paso; TRACE: diagnóstico local")
@@ -241,9 +242,11 @@ def main(argv=None, *, root: Path = ROOT) -> int:
             return 0
         if args.command == "run":
             options = {"log_level": args.log_level}
+            if args.scenarios is not None:
+                options["scenario_ids"] = args.scenarios
             if args.seed:
                 options["seed"] = args.seed
-            return run(root, args.product, args.group or (None if args.scenario else "smoke"), args.scenario,
+            return run(root, args.product, args.group or (None if args.scenario or args.scenarios else "smoke"), args.scenario,
                        args.dry_run, **options)
         if args.command == "seed":
             if args.product != "xgestion":

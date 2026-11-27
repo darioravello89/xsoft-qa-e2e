@@ -330,12 +330,13 @@ def _execute_profile_selection(root, directory, cases, *, profile, sandbox, secr
 
 
 def run(root: Path, product: str, group: str | None = None, scenario: str | None = None,
-        dry_run: bool = False, inspect: bool = False, *, log_level: str = "INFO", seed: str | None = None) -> int:
+        dry_run: bool = False, inspect: bool = False, *, log_level: str = "INFO", seed: str | None = None,
+        scenario_ids: list[str] | None = None) -> int:
     if seed and (product != "xgestion" or seed != "catalogo-comercial-v1" or inspect):
         raise QAError("El seed catalogo-comercial-v1 solo admite ejecución o dry-run de xgestion.")
     started = time.monotonic()
     log_level = normalize_level(log_level)
-    cases = select_cases(validate_catalog(root), product, group, scenario)
+    cases = select_cases(validate_catalog(root), product, group, scenario, scenario_ids=scenario_ids)
     required_seed = None if inspect else next((case["seed"] for case in cases if case.get("seed")), None)
     seed = seed or required_seed
     groups = _groups_for_run(root, product, cases)
